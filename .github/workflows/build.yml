@@ -2,46 +2,45 @@ name: Build Bodycam APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Extract BodycamMobile.zip if present
         run: |
-          mkdir -p build_src
-          unzip -o "*.zip" -d build_src
+          if [ -f "BodycamMobile.zip" ]; then
+            unzip -o BodycamMobile.zip -d .
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android 34 platform and build-tools
-        run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          java-version: 17
 
       - name: Set up Gradle 8.5
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.5'
+          gradle-version: 8.5
+
+      - name: Accept Android SDK licenses & install API 34
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Debug APK
-        run: gradle -p build_src assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BodycamMobile-APK
-          path: build_src/app/build/outputs/apk/debug/app-debug.apk
+          name: BodycamMobile-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
           
